@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distance Sensor Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f5f6fa;
+            color: #2c3e50;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1e8ed;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1e8ed;
+        }
+
+        .status-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .status-indicator.connected {
+            background-color: #27ae60;
+            box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.2);
+        }
+
+        .status-indicator.disconnected {
+            background-color: #e74c3c;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2);
+        }
+
+        .status-indicator.connecting {
+            background-color: #f39c12;
+            box-shadow: 0 0 0 3px rgba(243, 156, 18, 0.2);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .status-text {
+            font-weight: 600;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            background: white;
+            color: #2c3e50;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background-color: #f8f9fa;
+            border-color: #95a5a6;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background-color: #3498db;
+            border-color: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+            border-color: #2980b9;
+        }
+
+        .btn-success {
+            background-color: #27ae60;
+            border-color: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #229954;
+            border-color: #229954;
+        }
+
+        .btn-danger {
+            background-color: #e74c3c;
+            border-color: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+            border-color: #c0392b;
+        }
+
+        .btn:disabled {
+            background-color: #95a5a6;
+            border-color: #95a5a6;
+            color: white;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1e8ed;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .metric-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .metric-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-right: 16px;
+        }
+
+        .distance-icon {
+            background-color: #ebf3fd;
+            color: #3498db;
+        }
+
+        .time-icon {
+            background-color: #fdf2e9;
+            color: #e67e22;
+        }
+
+        .data-icon {
+            background-color: #eafaf1;
+            color: #27ae60;
+        }
+
+        .metric-title {
+            font-size: 14px;
+            color: #7f8c8d;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #2c3e50;
+            line-height: 1.2;
+            margin-bottom: 4px;
+        }
+
+        .metric-unit {
+            font-size: 14px;
+            color: #95a5a6;
+            font-weight: 500;
+        }
+
+        .data-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e1e8ed;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .messages-container {
+            border: 1px solid #e1e8ed;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #fafbfc;
+        }
+
+        .messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .message {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e1e8ed;
+            background: white;
+            margin-bottom: 1px;
+            transition: background-color 0.2s ease;
+        }
+
+        .message:hover {
+            background-color: #f8f9fa;
+        }
+
+        .message:last-child {
+            border-bottom: none;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .message-source {
+            font-weight: 600;
+            color: #3498db;
+            font-size: 14px;
+        }
+
+        .message-time {
+            color: #95a5a6;
+            font-size: 12px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+        }
+
+        .message-content {
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 13px;
+            color: #2c3e50;
+            background-color: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-left: 3px solid #3498db;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #95a5a6;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.6;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 28px;
+            }
+
+            .status-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .button-group {
+                justify-content: center;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metric-value {
+                font-size: 32px;
+            }
+        }
+
+        /* Custom Scrollbar */
+        .messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: #f1f2f6;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: #bdc3c7;
+            border-radius: 4px;
+        }
+
+        .messages::-webkit-scrollbar-thumb:hover {
+            background: #95a5a6;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #bdc3c7;
+            border-radius: 50%;
+            border-top-color: #3498db;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Distance Sensor Dashboard</h1>
+            <p>Real-time monitoring and data logging for IoT distance sensors</p>
+        </div>
+
+        <div class="control-panel">
+            <div class="status-section">
+                <div class="connection-status">
+                    <div id="statusIndicator" class="status-indicator disconnected"></div>
+                    <span id="statusText" class="status-text">Disconnected</span>
+                </div>
+
+                <div class="button-group">
+                    <button id="connectBtn" class="btn btn-primary" onclick="connect()">
+                        <span>Connect</span>
+                    </button>
+                    <button id="disconnectBtn" class="btn" onclick="disconnect()" disabled>
+                        <span>Disconnect</span>
+                    </button>
+                    <button class="btn btn-success" onclick="downloadExcel()">
+                        <span>📊 Export Data</span>
+                    </button>
+                    <button class="btn btn-danger" onclick="clearDataLog()">
+                        <span>🗑️ Clear Data</span>
+                    </button>
+                    <button class="btn" onclick="clearMessages()">
+                        <span>Clear Messages</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon distance-icon">📏</div>
+                    <div class="metric-title">Current Distance</div>
+                </div>
+                <div class="metric-value" id="currentDistance">--</div>
+                <div class="metric-unit">centimeters</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon time-icon">🕒</div>
+                    <div class="metric-title">Last Updated</div>
+                </div>
+                <div class="metric-value" id="lastUpdate" style="font-size: 18px;">Never</div>
+                <div class="metric-unit">timestamp</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon data-icon">📈</div>
+                    <div class="metric-title">Data Points</div>
+                </div>
+                <div class="metric-value" id="dataCount">0</div>
+                <div class="metric-unit">logged entries</div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h3 class="section-title">
+                📡 Live Data Stream
+            </h3>
+            <div class="messages-container">
+                <div id="messages" class="messages">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📡</div>
+                        <div class="empty-state-text">No messages yet. Click Connect to start receiving data.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MQTT.js library from CDN -->
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+
+    <script>
+        let client = null;
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const messagesEl = document.getElementById('messages');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+
+        // Data logging variables
+        let dataLog = [];
+        let lastLogTime = 0;
+        const LOG_INTERVAL = 60000; // 1 minute in milliseconds
+
+        // MQTT connection settings
+        const brokerUrl = 'wss://broker.hivemq.com:8884/mqtt';
+        const topic = 'UL/Status';
+
+        function updateStatus(message, className) {
+            statusText.textContent = message;
+            statusIndicator.className = `status-indicator ${className}`;
+            console.log(`Status: ${message}`);
+        }
+
+        function updateDistanceDisplay(distance) {
+            const currentDistanceEl = document.getElementById('currentDistance');
+            const lastUpdateEl = document.getElementById('lastUpdate');
+            const dataCountEl = document.getElementById('dataCount');
+
+            if (currentDistanceEl && lastUpdateEl) {
+                currentDistanceEl.textContent = distance;
+                lastUpdateEl.textContent = new Date().toLocaleTimeString();
+            }
+
+            // Log data every minute
+            const now = Date.now();
+            if (now - lastLogTime >= LOG_INTERVAL) {
+                const logEntry = {
+                    timestamp: new Date().toISOString(),
+                    distance: distance,
+                    date: new Date().toLocaleDateString(),
+                    time: new Date().toLocaleTimeString()
+                };
+
+                dataLog.push(logEntry);
+                lastLogTime = now;
+
+                if (dataCountEl) {
+                    dataCountEl.textContent = dataLog.length;
+                }
+
+                console.log('📊 Data logged:', logEntry);
+                addMessage('System', `Data logged: ${distance} cm at ${logEntry.time}`);
+
+                localStorage.setItem('distanceDataLog', JSON.stringify(dataLog));
+            }
+        }
+
+        function addMessage(source, content) {
+            const timestamp = new Date().toLocaleTimeString();
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+
+            // Clear empty state if it exists
+            const emptyState = messagesEl.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <div class="message-source">${source}</div>
+                    <div class="message-time">${timestamp}</div>
+                </div>
+                <div class="message-content">${content}</div>
+            `;
+
+            if (messagesEl.firstChild) {
+                messagesEl.insertBefore(messageDiv, messagesEl.firstChild);
+            } else {
+                messagesEl.appendChild(messageDiv);
+            }
+
+            while (messagesEl.children.length > 50) {
+                messagesEl.removeChild(messagesEl.lastChild);
+            }
+        }
+
+        function connect() {
+            if (client && client.connected) {
+                console.log('Already connected');
+                return;
+            }
+
+            updateStatus('Connecting...', 'connecting');
+            connectBtn.disabled = true;
+            connectBtn.innerHTML = '<div class="loading"></div><span>Connecting...</span>';
+
+            try {
+                client = mqtt.connect(brokerUrl, {
+                    clientId: 'dashboard_' + Math.random().toString(16).substr(2, 8),
+                    keepalive: 30,
+                    reconnectPeriod: 5000,
+                    connectTimeout: 10000
+                });
+
+                client.on('connect', function () {
+                    updateStatus('Connected', 'connected');
+                    connectBtn.disabled = true;
+                    connectBtn.innerHTML = '<span>Connect</span>';
+                    disconnectBtn.disabled = false;
+
+                    client.subscribe('UL/Status', function (err) {
+                        if (err) {
+                            console.error('Subscription error:', err);
+                            addMessage('Error', `Subscription failed: ${err.message}`);
+                        } else {
+                            console.log('✅ Subscribed to UL/Status');
+                            addMessage('System', 'Successfully subscribed to sensor data stream');
+                        }
+                    });
+                });
+
+                client.on('message', function (receivedTopic, message) {
+                    const payload = message.toString();
+                    console.log(`Received: ${receivedTopic} -> ${payload}`);
+
+                    let distanceValue = null;
+
+                    try {
+                        const data = JSON.parse(payload);
+                        if (data.distance !== undefined) {
+                            distanceValue = data.distance;
+                            updateDistanceDisplay(distanceValue);
+                            addMessage('Sensor', `Distance reading: ${distanceValue} cm`);
+                        }
+                    } catch (e) {
+                        const distance = parseFloat(payload);
+                        if (!isNaN(distance)) {
+                            distanceValue = distance;
+                            updateDistanceDisplay(distance);
+                            addMessage('Sensor', `Distance reading: ${distance} cm`);
+                        } else {
+                            addMessage('Debug', `Raw data: ${payload}`);
+                        }
+                    }
+                });
+
+                client.on('error', function (error) {
+                    console.error('Connection error:', error);
+                    updateStatus('Connection Error', 'disconnected');
+                    connectBtn.disabled = false;
+                    connectBtn.innerHTML = '<span>Connect</span>';
+                    disconnectBtn.disabled = true;
+                    addMessage('Error', `Connection failed: ${error.message}`);
+                });
+
+                client.on('close', function () {
+                    updateStatus('Disconnected', 'disconnected');
+                    connectBtn.disabled = false;
+                    connectBtn.innerHTML = '<span>Connect</span>';
+                    disconnectBtn.disabled = true;
+                    addMessage('System', 'Connection closed');
+                });
+
+                client.on('reconnect', function () {
+                    updateStatus('Reconnecting...', 'connecting');
+                    addMessage('System', 'Attempting to reconnect...');
+                });
+
+            } catch (error) {
+                console.error('Failed to create MQTT client:', error);
+                updateStatus('Connection Failed', 'disconnected');
+                connectBtn.disabled = false;
+                connectBtn.innerHTML = '<span>Connect</span>';
+                addMessage('Error', `Failed to initialize connection: ${error.message}`);
+            }
+        }
+
+        function disconnect() {
+            if (client) {
+                client.end();
+                client = null;
+            }
+            updateStatus('Disconnected', 'disconnected');
+            connectBtn.disabled = false;
+            disconnectBtn.disabled = true;
+            addMessage('System', 'Manually disconnected');
+        }
+
+        function clearMessages() {
+            messagesEl.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">🧹</div>
+                    <div class="empty-state-text">Messages cleared. New messages will appear here.</div>
+                </div>
+            `;
+        }
+
+        function downloadExcel() {
+            if (dataLog.length === 0) {
+                alert('No data available for export. Please wait for data to be logged.');
+                return;
+            }
+
+            let csvContent = "Date,Time,Distance (cm),Timestamp\n";
+
+            dataLog.forEach(entry => {
+                csvContent += `${entry.date},${entry.time},${entry.distance},${entry.timestamp}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `distance_sensor_data_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            addMessage('System', `Exported ${dataLog.length} data points to CSV file`);
+        }
+
+        function clearDataLog() {
+            if (confirm('Are you sure you want to clear all logged data? This action cannot be undone.')) {
+                dataLog = [];
+                lastLogTime = 0;
+                localStorage.removeItem('distanceDataLog');
+
+                const dataCountEl = document.getElementById('dataCount');
+                if (dataCountEl) {
+                    dataCountEl.textContent = '0';
+                }
+
+                addMessage('System', 'All logged data has been cleared');
+            }
+        }
+
+        function loadSavedData() {
+            const saved = localStorage.getItem('distanceDataLog');
+            if (saved) {
+                try {
+                    dataLog = JSON.parse(saved);
+                    const dataCountEl = document.getElementById('dataCount');
+                    if (dataCountEl) {
+                        dataCountEl.textContent = dataLog.length;
+                    }
+                    console.log(`Loaded ${dataLog.length} saved data points`);
+                    if (dataLog.length > 0) {
+                        addMessage('System', `Loaded ${dataLog.length} previously saved data points`);
+                    }
+                } catch (e) {
+                    console.error('Error loading saved data:', e);
+                }
+            }
+        }
+
+        window.onload = function () {
+            loadSavedData();
+            addMessage('System', 'Distance Sensor Dashboard initialized');
+        };
+    </script>
+</body>
+
+</html>

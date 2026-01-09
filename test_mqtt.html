@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>MQTT Connection Test</title>
+</head>
+
+<body>
+    <h1>MQTT Connection Test</h1>
+    <div id="status">Testing...</div>
+    <div id="messages"></div>
+
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+    <script>
+        const statusEl = document.getElementById('status');
+        const messagesEl = document.getElementById('messages');
+
+        statusEl.innerHTML = 'Connecting to HiveMQ...';
+
+        const client = mqtt.connect('ws://broker.hivemq.com:8000/mqtt', {
+            clientId: 'test_' + Math.random().toString(16).substr(2, 8)
+        });
+
+        client.on('connect', function () {
+            statusEl.innerHTML = '✅ Connected to HiveMQ!';
+            client.subscribe('sensor/distance', function (err) {
+                if (!err) {
+                    statusEl.innerHTML += '<br>✅ Subscribed to sensor/distance';
+                } else {
+                    statusEl.innerHTML += '<br>❌ Subscription failed: ' + err;
+                }
+            });
+        });
+
+        client.on('message', function (topic, message) {
+            messagesEl.innerHTML += '<div>📡 Received: ' + message.toString() + ' at ' + new Date().toLocaleTimeString() + '</div>';
+        });
+
+        client.on('error', function (error) {
+            statusEl.innerHTML = '❌ Connection error: ' + error.message;
+        });
+
+        client.on('close', function () {
+            statusEl.innerHTML = '❌ Connection closed';
+        });
+    </script>
+</body>
+
+</html>

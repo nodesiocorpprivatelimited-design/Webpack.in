@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>MQTT Debug Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .log {
+            background: #f0f0f0;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .success {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .info {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>MQTT Connection Debug</h1>
+    <button onclick="testConnection()">Test Connection</button>
+    <button onclick="clearLogs()">Clear Logs</button>
+
+    <div id="logs"></div>
+
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+    <script>
+        const logsEl = document.getElementById('logs');
+
+        function log(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `log ${type}`;
+            div.innerHTML = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logsEl.appendChild(div);
+            console.log(message);
+        }
+
+        function clearLogs() {
+            logsEl.innerHTML = '';
+        }
+
+        function testConnection() {
+            log('🔄 Starting MQTT connection test...', 'info');
+
+            // Test different broker URLs
+            const brokers = [
+                'ws://broker.hivemq.com:8000/mqtt',
+                'wss://broker.hivemq.com:8884/mqtt',
+                'ws://test.mosquitto.org:8080',
+                'ws://localhost:9002'
+            ];
+
+            brokers.forEach((brokerUrl, index) => {
+                setTimeout(() => {
+                    log(`🔗 Testing: ${brokerUrl}`, 'info');
+
+                    const client = mqtt.connect(brokerUrl, {
+                        clientId: 'test_' + Math.random().toString(16).substr(2, 8),
+                        connectTimeout: 5000
+                    });
+
+                    client.on('connect', function () {
+                        log(`✅ SUCCESS: Connected to ${brokerUrl}`, 'success');
+
+                        client.subscribe('Hi/Status', function (err) {
+                            if (!err) {
+                                log(`✅ Subscribed to Hi/Status on ${brokerUrl}`, 'success');
+                            } else {
+                                log(`❌ Subscription failed: ${err.message}`, 'error');
+                            }
+                        });
+
+                        // Test publishing
+                        client.publish('Hi/Status', '{"distance": 999}');
+                        log(`📤 Published test message to Hi/Status`, 'info');
+                    });
+
+                    client.on('message', function (topic, message) {
+                        log(`📨 Received: ${topic} -> ${message.toString()}`, 'success');
+                    });
+
+                    client.on('error', function (error) {
+                        log(`❌ ERROR on ${brokerUrl}: ${error.message}`, 'error');
+                    });
+
+                    // Timeout after 10 seconds
+                    setTimeout(() => {
+                        if (client.connected) {
+                            client.end();
+                        }
+                    }, 10000);
+
+                }, index * 2000);
+            });
+        }
+    </script>
+</body>
+
+</html>
